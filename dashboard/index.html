@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEXUS SOVEREIGN — Empire Intelligence Command</title>
+<style>
+  :root {
+    --gold: #f0c040;
+    --purple: #7c3aed;
+    --purple2: #a855f7;
+    --dark: #0a0a0f;
+    --card: #12121a;
+    --border: #1e1e2e;
+    --green: #22c55e;
+    --red: #ef4444;
+    --blue: #3b82f6;
+    --text: #e2e8f0;
+    --muted: #64748b;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--dark); color:var(--text); font-family:'Inter',sans-serif; min-height:100vh; }
+
+  /* LOGIN GATE */
+  #login-gate {
+    position:fixed; inset:0; background:var(--dark);
+    display:flex; align-items:center; justify-content:center; z-index:1000;
+  }
+  .login-box {
+    background:var(--card); border:1px solid var(--purple); border-radius:16px;
+    padding:48px 40px; width:400px; text-align:center;
+    box-shadow:0 0 60px rgba(124,58,237,0.3);
+  }
+  .login-box .logo { font-size:48px; margin-bottom:8px; }
+  .login-box h1 { font-size:22px; font-weight:700; color:var(--gold); margin-bottom:4px; }
+  .login-box p { color:var(--muted); font-size:13px; margin-bottom:28px; }
+  .login-box input {
+    width:100%; padding:14px 16px; background:#1a1a2e; border:1px solid var(--border);
+    border-radius:8px; color:var(--text); font-size:14px; margin-bottom:12px;
+    letter-spacing:2px;
+  }
+  .login-box input:focus { outline:none; border-color:var(--purple); }
+  .btn-sovereign {
+    width:100%; padding:14px; background:linear-gradient(135deg,var(--purple),var(--purple2));
+    border:none; border-radius:8px; color:white; font-size:15px; font-weight:700;
+    cursor:pointer; transition:all .2s;
+  }
+  .btn-sovereign:hover { transform:translateY(-1px); box-shadow:0 8px 25px rgba(124,58,237,0.4); }
+  .login-error { color:var(--red); font-size:13px; margin-top:10px; display:none; }
+
+  /* MAIN APP */
+  #app { display:none; }
+
+  /* HEADER */
+  header {
+    background:var(--card); border-bottom:1px solid var(--border);
+    padding:16px 28px; display:flex; align-items:center; justify-content:space-between;
+    position:sticky; top:0; z-index:100;
+  }
+  .header-brand { display:flex; align-items:center; gap:12px; }
+  .header-brand .icon { font-size:28px; }
+  .header-brand h1 { font-size:18px; font-weight:800; color:var(--gold); letter-spacing:1px; }
+  .header-brand span { font-size:11px; color:var(--muted); }
+  .header-right { display:flex; align-items:center; gap:16px; }
+  .status-dot { width:8px; height:8px; background:var(--green); border-radius:50%; animation:pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+  .btn-sm {
+    padding:8px 16px; border-radius:6px; border:none; cursor:pointer; font-size:13px; font-weight:600;
+    transition:all .2s;
+  }
+  .btn-trigger { background:var(--purple); color:white; }
+  .btn-trigger:hover { background:var(--purple2); }
+  .btn-logout { background:transparent; color:var(--muted); border:1px solid var(--border); }
+  .btn-logout:hover { color:var(--red); border-color:var(--red); }
+
+  /* LAYOUT */
+  main { padding:24px 28px; max-width:1400px; margin:0 auto; }
+
+  /* STATS GRID */
+  .stats-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:16px; margin-bottom:28px; }
+  .stat-card {
+    background:var(--card); border:1px solid var(--border); border-radius:12px;
+    padding:20px; position:relative; overflow:hidden;
+  }
+  .stat-card::before {
+    content:''; position:absolute; top:0; left:0; right:0; height:2px;
+    background:var(--accent,var(--purple));
+  }
+  .stat-card .num { font-size:32px; font-weight:800; color:var(--gold); }
+  .stat-card .lbl { font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:1px; margin-top:4px; }
+  .stat-card .sub { font-size:11px; color:var(--muted); margin-top:8px; }
+
+  /* TWO COL LAYOUT */
+  .two-col { display:grid; grid-template-columns:1fr 320px; gap:20px; }
+  @media(max-width:1024px){ .two-col { grid-template-columns:1fr; } }
+
+  /* SECTION */
+  .section-header {
+    display:flex; align-items:center; justify-content:space-between; margin-bottom:16px;
+  }
+  .section-title { font-size:15px; font-weight:700; color:var(--gold); display:flex; align-items:center; gap:8px; }
+  .tab-bar { display:flex; gap:4px; margin-bottom:16px; }
+  .tab {
+    padding:7px 16px; border-radius:6px; border:none; cursor:pointer; font-size:13px;
+    background:var(--border); color:var(--muted); transition:all .15s;
+  }
+  .tab.active { background:var(--purple); color:white; }
+
+  /* STRATEGY CARDS */
+  .strategy-list { display:flex; flex-direction:column; gap:12px; }
+  .strategy-card {
+    background:var(--card); border:1px solid var(--border); border-radius:10px;
+    padding:16px; transition:border-color .2s;
+  }
+  .strategy-card:hover { border-color:var(--purple); }
+  .sc-header { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:10px; }
+  .sc-title { font-size:14px; font-weight:600; line-height:1.4; flex:1; }
+  .sc-score {
+    min-width:44px; height:44px; border-radius:8px; display:flex; align-items:center;
+    justify-content:center; font-size:15px; font-weight:800; flex-shrink:0;
+  }
+  .score-high { background:rgba(34,197,94,.15); color:var(--green); }
+  .score-mid { background:rgba(234,179,8,.15); color:#eab308; }
+  .score-low { background:rgba(100,116,139,.1); color:var(--muted); }
+  .sc-meta { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
+  .tag {
+    padding:3px 8px; border-radius:4px; font-size:11px; font-weight:600;
+    background:rgba(124,58,237,.15); color:var(--purple2);
+  }
+  .tag.green { background:rgba(34,197,94,.1); color:var(--green); }
+  .tag.blue { background:rgba(59,130,246,.1); color:var(--blue); }
+  .tag.red { background:rgba(239,68,68,.1); color:var(--red); }
+  .sc-summary { font-size:12px; color:var(--muted); line-height:1.5; margin-bottom:12px; }
+  .sc-actions { display:flex; gap:8px; }
+  .btn-action {
+    padding:6px 14px; border-radius:6px; border:none; cursor:pointer; font-size:12px; font-weight:600;
+    transition:all .15s;
+  }
+  .btn-approve { background:rgba(34,197,94,.15); color:var(--green); }
+  .btn-approve:hover { background:var(--green); color:black; }
+  .btn-reject { background:rgba(239,68,68,.1); color:var(--red); }
+  .btn-reject:hover { background:var(--red); color:white; }
+  .btn-execute { background:linear-gradient(135deg,var(--purple),var(--purple2)); color:white; }
+  .btn-execute:hover { opacity:.85; }
+  .btn-view { background:rgba(59,130,246,.1); color:var(--blue); }
+  .btn-view:hover { background:var(--blue); color:white; }
+
+  /* SIDEBAR */
+  .sidebar { display:flex; flex-direction:column; gap:16px; }
+  .panel { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:18px; }
+  .panel h3 { font-size:13px; font-weight:700; color:var(--gold); margin-bottom:14px; text-transform:uppercase; letter-spacing:1px; }
+  .agent-run {
+    padding:10px 12px; background:#0f0f1a; border-radius:6px; margin-bottom:8px;
+    border-left:3px solid var(--purple);
+  }
+  .agent-run .ar-name { font-size:12px; font-weight:600; }
+  .agent-run .ar-stats { font-size:11px; color:var(--muted); margin-top:3px; }
+  .ar-status-dot { display:inline-block; width:6px; height:6px; border-radius:50%; margin-right:5px; }
+  .status-complete { background:var(--green); }
+  .status-running { background:#eab308; animation:pulse 1s infinite; }
+  .status-error { background:var(--red); }
+  .empty-state { text-align:center; padding:40px 20px; color:var(--muted); font-size:13px; }
+  .empty-state .ei { font-size:36px; margin-bottom:10px; }
+
+  /* TOAST */
+  #toast {
+    position:fixed; bottom:24px; right:24px; padding:12px 20px;
+    border-radius:8px; font-size:13px; font-weight:600;
+    transform:translateY(80px); opacity:0; transition:all .3s; z-index:999;
+  }
+  #toast.show { transform:translateY(0); opacity:1; }
+  #toast.success { background:var(--green); color:black; }
+  #toast.error { background:var(--red); color:white; }
+  #toast.info { background:var(--purple); color:white; }
+
+  /* LOADER */
+  .loading { text-align:center; padding:32px; color:var(--muted); }
+  .spinner {
+    width:32px; height:32px; border:3px solid var(--border);
+    border-top-color:var(--purple); border-radius:50%; animation:spin .8s linear infinite;
+    margin:0 auto 12px;
+  }
+  @keyframes spin { to { transform:rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<!-- SOVEREIGN GATE -->
+<div id="login-gate">
+  <div class="login-box">
+    <div class="logo">👑</div>
+    <h1>NEXUS SOVEREIGN</h1>
+    <p>Empire Intelligence Command Center</p>
+    <input type="password" id="op-key" placeholder="Enter Sovereign Key" autocomplete="off">
+    <button class="btn-sovereign" onclick="login()">OPEN SOVEREIGN GATE</button>
+    <div class="login-error" id="login-err">⚠️ Access denied. Invalid sovereign key.</div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app">
+  <header>
+    <div class="header-brand">
+      <div class="icon">👑</div>
+      <div>
+        <h1>NEXUS SOVEREIGN</h1>
+        <span>Empire Intelligence Command</span>
+      </div>
+    </div>
+    <div class="header-right">
+      <div style="display:flex;align-items:center;gap:6px;font-size:12px;color:#22c55e">
+        <div class="status-dot"></div> ONLINE
+      </div>
+      <button class="btn-sm btn-trigger" onclick="triggerAgents()">⚡ Deploy Agents</button>
+      <button class="btn-sm btn-logout" onclick="logout()">Lock Gate</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- STATS -->
+    <div class="stats-grid" id="stats-grid">
+      <div class="stat-card" style="--accent:#f0c040">
+        <div class="num" id="stat-total">—</div>
+        <div class="lbl">Total Strategies</div>
+        <div class="sub">Discovered by agents</div>
+      </div>
+      <div class="stat-card" style="--accent:#a855f7">
+        <div class="num" id="stat-pending">—</div>
+        <div class="lbl">Awaiting Review</div>
+        <div class="sub">Needs your approval</div>
+      </div>
+      <div class="stat-card" style="--accent:#22c55e">
+        <div class="num" id="stat-approved">—</div>
+        <div class="lbl">Approved</div>
+        <div class="sub">Ready for execution</div>
+      </div>
+      <div class="stat-card" style="--accent:#3b82f6">
+        <div class="num" id="stat-executed">—</div>
+        <div class="lbl">Executing</div>
+        <div class="sub">Live strategies</div>
+      </div>
+      <div class="stat-card" style="--accent:#f59e0b">
+        <div class="num" id="stat-runs">—</div>
+        <div class="lbl">Agent Runs</div>
+        <div class="sub" id="stat-last-run">Last run: —</div>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <!-- STRATEGIES -->
+      <div>
+        <div class="section-header">
+          <div class="section-title">🎯 Intelligence Feed</div>
+        </div>
+        <div class="tab-bar">
+          <button class="tab active" onclick="setTab('pending',this)">⏳ Pending</button>
+          <button class="tab" onclick="setTab('approved',this)">✅ Approved</button>
+          <button class="tab" onclick="setTab('executed',this)">🚀 Executing</button>
+          <button class="tab" onclick="setTab('rejected',this)">❌ Rejected</button>
+        </div>
+        <div id="strategies-list"><div class="loading"><div class="spinner"></div>Loading intelligence...</div></div>
+      </div>
+
+      <!-- SIDEBAR -->
+      <div class="sidebar">
+        <!-- AGENT STATUS -->
+        <div class="panel">
+          <h3>🤖 Agent Status</h3>
+          <div id="agent-status-list"><div style="color:var(--muted);font-size:12px">Loading agent status...</div></div>
+          <button class="btn-sm btn-trigger" style="width:100%;margin-top:12px" onclick="triggerAgents()">⚡ Run All Agents Now</button>
+        </div>
+
+        <!-- SOURCES -->
+        <div class="panel">
+          <h3>📡 Active Sources</h3>
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <div style="display:flex;justify-content:space-between;font-size:12px;padding:6px 0;border-bottom:1px solid var(--border)">
+              <span>r/Entrepreneur</span><span style="color:var(--green)">✓ Active</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:12px;padding:6px 0;border-bottom:1px solid var(--border)">
+              <span>r/SideProject</span><span style="color:var(--green)">✓ Active</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:12px;padding:6px 0;border-bottom:1px solid var(--border)">
+              <span>r/passive_income</span><span style="color:var(--green)">✓ Active</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:12px;padding:6px 0;border-bottom:1px solid var(--border)">
+              <span>HackerNews</span><span style="color:var(--green)">✓ Active</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:12px;padding:6px 0;border-bottom:1px solid var(--border)">
+              <span>IndieHackers</span><span style="color:var(--green)">✓ Active</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:12px;padding:6px 0;border-bottom:1px solid var(--border)">
+              <span>ProductHunt</span><span style="color:var(--green)">✓ Active</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:12px;padding:6px 0">
+              <span>r/AItools + 2 more</span><span style="color:var(--green)">✓ Active</span>
+            </div>
+          </div>
+          <div style="margin-top:12px;padding:8px;background:#0f0f1a;border-radius:6px;font-size:11px;color:var(--muted)">
+            🔄 Auto-scans every 6 hours<br>⚡ Manual trigger anytime
+          </div>
+        </div>
+
+        <!-- QUICK ACTIONS -->
+        <div class="panel">
+          <h3>⚡ Quick Actions</h3>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <button class="btn-action btn-approve" style="text-align:left;padding:10px 14px" onclick="approveAll()">✅ Approve All High Score (70+)</button>
+            <button class="btn-action btn-view" style="text-align:left;padding:10px 14px" onclick="loadStats()">📊 Refresh Stats</button>
+            <a href="/api/strategies?status=approved" target="_blank" style="text-decoration:none">
+              <button class="btn-action" style="width:100%;text-align:left;padding:10px 14px;background:rgba(240,192,64,.1);color:var(--gold)">📤 Export Approved JSON</button>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div id="toast"></div>
+
+<script>
+let opKey = '', currentTab = 'pending';
+
+async function login() {
+  opKey = document.getElementById('op-key').value;
+  try {
+    const r = await fetch('/api/operator/login', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({key: opKey})
+    });
+    if (r.ok) {
+      document.getElementById('login-gate').style.display = 'none';
+      document.getElementById('app').style.display = 'block';
+      loadAll();
+    } else {
+      document.getElementById('login-err').style.display = 'block';
+    }
+  } catch(e) {
+    document.getElementById('login-err').style.display = 'block';
+    document.getElementById('login-err').textContent = '⚠️ Cannot connect to NEXUS server.';
+  }
+}
+
+document.getElementById('op-key').addEventListener('keydown', e => { if(e.key==='Enter') login(); });
+
+function logout() { opKey = ''; location.reload(); }
+
+function headers() { return { 'X-Operator-Key': opKey, 'Content-Type': 'application/json' }; }
+
+async function loadAll() { loadStats(); loadStrategies(currentTab); loadAgentStatus(); }
+
+async function loadStats() {
+  try {
+    const r = await fetch('/api/dashboard/stats', {headers: headers()});
+    const d = await r.json();
+    document.getElementById('stat-total').textContent = d.total || 0;
+    document.getElementById('stat-pending').textContent = d.pending || 0;
+    document.getElementById('stat-approved').textContent = d.approved || 0;
+    document.getElementById('stat-executed').textContent = d.executed || 0;
+    document.getElementById('stat-runs').textContent = d.agent_runs || 0;
+    document.getElementById('stat-last-run').textContent = 'Last: ' + (d.last_run ? new Date(d.last_run).toLocaleDateString() : 'Never');
+  } catch(e) { console.error('Stats error', e); }
+}
+
+async function loadStrategies(status) {
+  const el = document.getElementById('strategies-list');
+  el.innerHTML = '<div class="loading"><div class="spinner"></div>Loading...</div>';
+  try {
+    const r = await fetch(\`/api/strategies?status=${status}\`, {headers: headers()});
+    const data = await r.json();
+    if (!data.length) {
+      el.innerHTML = '<div class="empty-state"><div class="ei">🔍</div>No ' + status + ' strategies yet.<br><small>Deploy agents to discover new opportunities.</small></div>';
+      return;
+    }
+    el.innerHTML = data.map(s => strategyCard(s, status)).join('');
+  } catch(e) {
+    el.innerHTML = '<div class="empty-state"><div class="ei">⚠️</div>Failed to load. Check server connection.</div>';
+  }
+}
+
+function strategyCard(s, status) {
+  const scoreClass = s.score >= 70 ? 'score-high' : s.score >= 40 ? 'score-mid' : 'score-low';
+  const roiTag = s.roi_potential ? `<span class="tag green">${s.roi_potential} ROI</span>` : ''; 
+  const barrierTag = s.barrier ? `<span class="tag blue">${s.barrier} Barrier</span>` : ''; 
+  const scaleTag = s.scalability ? `<span class="tag">${s.scalability} Scale</span>` : ''; 
+  const sourceTag = s.source ? `<span class="tag">${s.source}</span>` : ''; 
+  const summary = s.ai_summary ? `<div class="sc-summary">${s.ai_summary}</div>` : ''; 
+  let actions = ''; 
+  if (status === 'pending') {
+    actions = `
+      <button class="btn-action btn-approve" onclick="doAction(${s.id},'approve')">✅ Approve</button>
+      <button class="btn-action btn-reject" onclick="doAction(${s.id},'reject')">❌ Reject</button>
+      <a href="${s.url}" target="_blank"><button class="btn-action btn-view">🔗 Source</button></a>`;
+  } else if (status === 'approved') {
+    actions = `
+      <button class="btn-action btn-execute" onclick="doAction(${s.id},'execute')">🚀 Execute</button>
+      <a href="${s.url}" target="_blank"><button class="btn-action btn-view">🔗 Source</button></a>`;
+  } else {
+    actions = `<a href="${s.url}" target="_blank"><button class="btn-action btn-view">🔗 Source</button></a>`;
+  }
+  return `<div class="strategy-card">
+    <div class="sc-header">
+      <div class="sc-title">${s.title}</div>
+      <div class="sc-score ${scoreClass}">${s.score}</div>
+    </div>
+    <div class="sc-meta">${sourceTag}${roiTag}${barrierTag}${scaleTag}</div>
+    ${summary}
+    <div class="sc-actions">${actions}</div>
+  </div>`;
+}
+
+async function doAction(id, action) {
+  try {
+    const r = await fetch('/api/operator/action', {
+      method:'POST', headers: headers(),
+      body: JSON.stringify({strategy_id: id, action})
+    });
+    const d = await r.json();
+    toast(d.message, 'success');
+    loadStrategies(currentTab);
+    loadStats();
+  } catch(e) { toast('Action failed', 'error'); }
+}
+
+async function approveAll() {
+  const r = await fetch('/api/strategies?status=pending', {headers: headers()});
+  const data = await r.json();
+  const high = data.filter(s => s.score >= 70);
+  if (!high.length) { toast('No high-score strategies to approve', 'info'); return; }
+  for (const s of high) await doAction(s.id, 'approve');
+  toast(`Approved ${high.length} high-score strategies`, 'success');
+}
+
+async function triggerAgents() {
+  toast('⚡ Deploying all NEXUS agents...', 'info');
+  try {
+    const r = await fetch('/api/agents/trigger', {method:'POST', headers: headers()});
+    const d = await r.json();
+    toast('Agents deployed! Results in ~2 minutes', 'success');
+    setTimeout(() => { loadAll(); }, 5000);
+  } catch(e) { toast('Agent trigger failed', 'error'); }
+}
+
+async function loadAgentStatus() {
+  try {
+    const r = await fetch('/api/agents/status', {headers: headers()});
+    const data = await r.json();
+    const el = document.getElementById('agent-status-list');
+    if (!data.length) { el.innerHTML = '<div style="color:var(--muted);font-size:12px">No agent runs yet. Click Deploy Agents to start.</div>'; return; }
+    el.innerHTML = data.slice(0,5).map(r => {
+      const cls = r.status === 'complete' ? 'status-complete' : r.status === 'running' ? 'status-running' : 'status-error';
+      const dt = r.started_at ? new Date(r.started_at).toLocaleString() : 'Unknown';
+      return `<div class="agent-run">
+        <div class="ar-name"><span class="ar-status-dot ${cls}"></span>${r.agent_name}</div>
+        <div class="ar-stats">${r.strategies_found || 0} found · ${r.sources_checked || 0} sources · ${dt}</div>
+      </div>`;
+    }).join('');
+  } catch(e) {}
+}
+
+function setTab(status, btn) {
+  currentTab = status;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  loadStrategies(status);
+}
+
+function toast(msg, type='info') {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = 'show ' + type;
+  setTimeout(() => { t.className = ''; }, 3000);
+}
+
+// Auto-refresh stats every 30s
+setInterval(() => { if (opKey) loadStats(); }, 30000);
+</script>
+</body>
+</html>
